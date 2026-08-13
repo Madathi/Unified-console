@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log360 Cloud · Unified Console Review</title>
+<style>
+  :root{
+    --ink:#141A3C; --ink-2:#1C2450; --ink-3:#2C3663;
+    --amber:#F5A623; --amber-dim:#C98214;
+    --text:#EEF1F8; --muted:#98A1C0; --line:#333E70;
+    --mono: ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+    --sans:"Zoho Puvi","Puvi",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; background:var(--ink); color:var(--text); font-family:var(--sans);
+    font-size:16px; line-height:1.5; display:flex; flex-direction:column;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ---------- chrome ---------- */
+  .top{
+    flex:none; display:flex; align-items:center; gap:18px;
+    padding:16px 28px; border-bottom:1px solid var(--line);
+  }
+  .logo{font-family:var(--mono); font-size:10.5px; letter-spacing:.15em; text-transform:uppercase; color:var(--amber); white-space:nowrap}
+  .pills{display:flex; gap:6px; margin-left:auto; align-items:center}
+  .pill{
+    font-family:var(--mono); font-size:10px; letter-spacing:.08em; text-transform:uppercase;
+    color:var(--muted); padding:5px 10px; border:1px solid var(--line); border-radius:99px;
+  }
+  .pill.on{color:var(--ink); background:var(--amber); border-color:var(--amber); font-weight:700}
+  .pill.past{color:var(--amber); border-color:var(--amber-dim)}
+
+  .track{flex:none; height:3px; background:var(--ink-2)}
+  .fill{height:100%; width:0; background:var(--amber); transition:width .35s cubic-bezier(.2,.7,.2,1)}
+
+  /* ---------- stage ---------- */
+  .stage{
+    flex:1; display:flex; align-items:center; justify-content:center;
+    padding:36px 28px; overflow-y:auto;
+  }
+  .card{width:100%; max-width:700px}
+  .card.enter{animation:rise .34s cubic-bezier(.2,.7,.2,1) both}
+  @keyframes rise{from{opacity:0; transform:translateY(14px)} to{opacity:1; transform:none}}
+
+  .qid{font-family:var(--mono); font-size:11px; letter-spacing:.12em; color:var(--muted); margin:0 0 18px}
+
+  /* signature: the situation reads like a console context strip */
+  .sit{
+    border-left:2px solid var(--amber); padding:2px 0 2px 16px; margin:0 0 22px;
+  }
+  .sit .tag{
+    font-family:var(--mono); font-size:9.5px; letter-spacing:.16em; text-transform:uppercase;
+    color:var(--amber); display:block; margin-bottom:7px;
+  }
+  .sit p{margin:0; font-size:17px; color:var(--text); line-height:1.55}
+
+  h1.q{margin:0 0 6px; font-size:25px; font-weight:700; letter-spacing:-.015em; line-height:1.3}
+  .hint{margin:0 0 22px; color:var(--muted); font-size:14px}
+  .spacer{height:22px}
+
+  .opts{display:flex; flex-direction:column; gap:9px}
+  .opt{
+    display:flex; align-items:center; gap:13px; width:100%; text-align:left;
+    padding:15px 17px; cursor:pointer; font:inherit; font-size:16px; color:var(--text);
+    background:var(--ink-2); border:1px solid var(--line); border-radius:9px;
+    transition:border-color .13s, background .13s, transform .13s;
+  }
+  .opt:hover{border-color:var(--amber-dim); background:#222B5C; transform:translateX(2px)}
+  .opt .key{
+    font-family:var(--mono); font-size:11px; width:22px; height:22px; flex:none;
+    display:grid; place-items:center; border:1px solid var(--line);
+    border-radius:5px; color:var(--muted);
+  }
+  .opt.sel{border-color:var(--amber); background:rgba(245,166,35,.13)}
+  .opt.sel .key{background:var(--amber); border-color:var(--amber); color:var(--ink); font-weight:700}
+  .opt:focus-visible{outline:2px solid var(--amber); outline-offset:2px}
+
+  textarea.open{min-height:132px; font-size:16px; line-height:1.55}
+
+  .why{margin-top:20px}
+  .why label{
+    display:block; font-family:var(--mono); font-size:10px; letter-spacing:.11em;
+    text-transform:uppercase; color:var(--muted); margin-bottom:7px;
+  }
+  textarea, input[type=text]{
+    width:100%; font:inherit; font-size:15.5px; color:var(--text); padding:12px 14px;
+    background:var(--ink-2); border:1px solid var(--line); border-radius:8px;
+  }
+  textarea{min-height:62px; resize:vertical}
+  textarea:focus, input:focus{outline:2px solid var(--amber); outline-offset:1px}
+  ::placeholder{color:#6C769C}
+
+  /* ---------- interstitials ---------- */
+  .lead{font-family:var(--mono); font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--amber); margin:0 0 14px}
+  h2.big{margin:0 0 14px; font-size:34px; font-weight:700; letter-spacing:-.02em; line-height:1.15}
+  .body{margin:0 0 8px; color:var(--muted); font-size:16.5px; max-width:58ch; line-height:1.6}
+  .fields{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin:26px 0 4px}
+  .fields label{display:block; font-family:var(--mono); font-size:10px; letter-spacing:.11em; text-transform:uppercase; color:var(--muted); margin-bottom:7px}
+
+  /* ---------- review ---------- */
+  .rev{border-top:1px solid var(--line); padding:14px 0; display:flex; gap:14px; align-items:flex-start}
+  .rev .rid{font-family:var(--mono); font-size:11px; color:var(--muted); flex:none; width:34px; padding-top:3px}
+  .rev .rs{
+    margin:0 0 3px; font-size:12.5px; color:#7A85AB; line-height:1.4;
+    overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:56ch;
+  }
+  .rev .rq{margin:0 0 4px; font-size:14px; color:var(--muted); line-height:1.45}
+  .rev .ra{margin:0; font-size:16px; font-weight:600}
+  .rev .ra.none{color:var(--amber); font-weight:400}
+  .rev .rw{margin:5px 0 0; font-size:14px; color:var(--muted); font-style:italic}
+  .rev button{
+    margin-left:auto; flex:none; background:none; border:1px solid var(--line);
+    color:var(--muted); font-size:12.5px; padding:6px 11px; border-radius:7px; cursor:pointer;
+  }
+  .rev button:hover{color:var(--amber); border-color:var(--amber-dim)}
+
+  /* ---------- footer nav ---------- */
+  .nav{
+    flex:none; display:flex; align-items:center; gap:12px;
+    padding:15px 28px; border-top:1px solid var(--line);
+  }
+  button.act{
+    font:inherit; font-size:15px; font-weight:600; padding:11px 22px; cursor:pointer;
+    border-radius:8px; border:1px solid transparent; transition:filter .13s;
+  }
+  .primary{background:var(--amber); color:var(--ink)}
+  .ghost{background:transparent; color:var(--text); border-color:var(--line)}
+  .primary:disabled{opacity:.35; cursor:not-allowed}
+  button.act:hover:not(:disabled){filter:brightness(1.08)}
+  button.act:focus-visible{outline:2px solid var(--amber); outline-offset:2px}
+  .tip{margin-left:auto; font-family:var(--mono); font-size:11px; color:#6C769C}
+  .tip kbd{
+    font-family:var(--mono); background:var(--ink-2); border:1px solid var(--line);
+    border-radius:4px; padding:2px 5px; font-size:10.5px; color:var(--muted);
+  }
+  .note{font-size:13px; color:var(--amber)}
+
+  @media (max-width:640px){
+    .top{padding:13px 18px; gap:10px}
+    .pills .pill{padding:4px 8px}
+    .stage{padding:26px 18px}
+    h1.q{font-size:21px} h2.big{font-size:26px} .sit p{font-size:15.5px}
+    .fields{grid-template-columns:1fr}
+    .nav{padding:12px 18px}
+    .tip{display:none}
+    .opt .key{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none !important; animation:none !important}
+  }
+</style>
+</head>
+<body>
+
+<div class="top">
+  <span class="logo">ManageEngine Log360 Cloud</span>
+  <div class="pills" id="pills"></div>
+</div>
+<div class="track"><div class="fill" id="fill"></div></div>
+
+<div class="stage"><div class="card" id="card"></div></div>
+
+<div class="nav">
+  <button class="act ghost" id="back">Back</button>
+  <button class="act primary" id="next">Next</button>
+  <span class="note" id="note"></span>
+  <span class="tip" id="tip"></span>
+</div>
+
+<script>
+const SECTIONS = [
+  { title:"Where do you go",
+    sub:"Six questions about how you use the Security tab and the Alerts tab today.",
+    qs:[
+      { s:"Your manager asks whether a phishing attempt from last night actually succeeded. All you have is the timestamp.",
+        q:"Which tab do you open first?",
+        o:["Security","Alerts","Depends — I'll explain below"] },
+      { s:"An alert fires on a service account doing exactly what it is supposed to do. You want to stop seeing it, but keep the rule running for everything else.",
+        q:"Where would you rather add the exception?",
+        o:["From the alert in the queue","From the rule configuration page","Either — whichever is closer to hand"] },
+      { s:"A rule you created has been running for a week.",
+        q:"How do you want to see what it caught?",
+        o:["Like a report in Security — counts, trends, matching events",
+           "Like the Alerts page — a list you can assign, close, or ticket",
+           "Both, and they should look similar",
+           "Both, but they can stay different"] },
+      { s:"Think about the last alert you worked through to a conclusion.",
+        q:"What functionality is missing in Log360 Cloud that would have made it easier?",
+        open:true,
+        ph:"Anything — a field you needed on screen, a step you had to do by hand, a tool you wish it talked to. Rough notes are fine." },
+      { s:"You are setting up detections for a log source you have just onboarded, and you would rather use what already exists than build from scratch.",
+        q:"What is the easiest way for you to find a useful rule in the library?",
+        o:["By category","By severity","By MITRE ATT&CK mapping","By use case"] },
+      { s:"A search turns up something worth watching continuously — repeated logon failures on one server.",
+        q:"What do you do with it?",
+        o:["Save as rule (Security)","Save as alert (Alerts)","Neither — I set it up again from scratch"] }
+    ]},
+  { title:"How you build",
+    sub:"Five questions about creating rules and alerts in the current flow.",
+    qs:[
+      { s:"You need to catch failed logons on domain controllers outside business hours.",
+        q:"How would you rather define the match condition?",
+        o:["Write a query (Query Builder)","Pick field + operator + value, joined with AND / OR (Criteria Builder)","Depends on how complex the logic is"] },
+      { s:"You want to be told when one event type crosses a count — say 10 failed logons by the same user inside 5 minutes.",
+        q:"Which path do you take today?",
+        o:["Create Rule → Standard","Create Alert → Custom","Either works"] },
+      { s:"You've just switched on the predefined rules and alerts in a new environment.",
+        q:"How often do they fit your environment as-is, with no editing?",
+        o:["Always","Often","Sometimes","Rarely","Never"] },
+      { s:"", q:"Across everything your team has set up, which type of alert configuration do you use most frequently?",
+        o:["Rule-based","Report-based","Compliance-based","Custom"] },
+      { s:"Predefined rules ship with generic thresholds and scopes, while your environment has service accounts, scanners and jump boxes that behave oddly by design.",
+        q:"How often do you create exceptions for predefined rules to better fit your environment?",
+        o:["Always","Often","Sometimes","Rarely","Never"] }
+    ]},
+  { title:"What the Unified Console should be",
+    sub:"Five questions about where the two tabs become one.",
+    qs:[
+      { s:"Two designs. A: one place where you both find threats and work the queue. B: Security and Alerts stay as two separate tabs.",
+        q:"Which would you rather use?", o:["A — one place","B — keep two tabs"] },
+      { s:"If it were one place — you're looking at the queue and decide a rule needs changing.",
+        q:"Where should creating and tuning rules live?",
+        o:["On the same page as the queue","Queue first, create / tune behind a separate action"] },
+      { s:"You open the Security tab at the start of your shift.",
+        q:"What should be on screen?", o:["Items waiting to be worked","The dashboard"] },
+      { s:"The same rule fires 60 times in an hour across 12 users.",
+        q:"How do you need it to appear?", o:["Grouped into one row","Listed one by one"] },
+      { s:"The new unified place ships, and the old two tabs stay available during a transition period.",
+        q:"What would you do?", o:["Switch in week one","Keep using the two old tabs"] }
+    ]}
+];
+
+/* ---- build the step list: welcome, [intro, q x5] x3, review ---- */
+const steps = [{t:"welcome"}];
+let qn = 0;
+const FLAT = [];
+SECTIONS.forEach((sec, si) => {
+  steps.push({t:"intro", si});
+  sec.qs.forEach(q => {
+    const idx = qn++;
+    FLAT.push(q);
+    steps.push({t:"q", si, idx, q});
+  });
+});
+steps.push({t:"review"});
+
+const answers = {}, notes = {}, resp = {name:"", role:"", org:""};
+let at = 0;
+
+const card = document.getElementById("card");
+const back = document.getElementById("back");
+const next = document.getElementById("next");
+const tip  = document.getElementById("tip");
+const note = document.getElementById("note");
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const answered = i => Array.isArray(answers[i]) ? answers[i].length > 0 : answers[i] !== undefined;
+const doneCount = () => FLAT.reduce((n, _, i) => n + (answered(i) ? 1 : 0), 0);
+
+function chrome(){
+  const st = steps[at];
+  const pills = SECTIONS.map((s, i) => {
+    let cls = "pill";
+    if (st.si === i && st.t !== "review") cls += " on";
+    else if (st.t === "review" || (st.si !== undefined && st.si > i)) cls += " past";
+    return '<span class="' + cls + '">0' + (i + 1) + '</span>';
+  }).join("");
+  document.getElementById("pills").innerHTML = pills;
+  document.getElementById("fill").style.width = (doneCount() / FLAT.length * 100) + "%";
+  back.style.visibility = at === 0 ? "hidden" : "visible";
+}
+
+function render(){
+  const st = steps[at];
+  card.classList.remove("enter");
+  void card.offsetWidth;
+  card.classList.add("enter");
+  note.textContent = "";
+
+  if (st.t === "welcome"){
+    card.innerHTML =
+      '<p class="lead">Product review</p>' +
+      '<h2 class="big">Unified Console —<br>analyst review</h2>' +
+      '<p class="body">We are merging the Security tab and the Alerts tab into one place. Before we build it, we want to know how you use the two tabs today.</p>' +
+      '<p class="body">Sixteen questions, each starting with a situation. Answer for what you would actually do — not what you think we want to hear. About 9 minutes.</p>' +
+      '<div class="fields">' +
+        '<div><label for="f-name">Name</label><input type="text" id="f-name" value="' + esc(resp.name) + '"></div>' +
+        '<div><label for="f-role">Role</label><input type="text" id="f-role" placeholder="e.g. SOC analyst" value="' + esc(resp.role) + '"></div>' +
+        '<div><label for="f-org">Organisation</label><input type="text" id="f-org" value="' + esc(resp.org) + '"></div>' +
+      '</div>';
+    ["name","role","org"].forEach(k => {
+      card.querySelector("#f-" + k).addEventListener("input", e => { resp[k] = e.target.value; });
+    });
+    next.textContent = "Start";
+    next.disabled = false;
+    tip.innerHTML = '<kbd>Enter</kbd> to begin';
+  }
+
+  else if (st.t === "intro"){
+    const sec = SECTIONS[st.si];
+    card.innerHTML =
+      '<p class="lead">Section 0' + (st.si + 1) + ' of 03</p>' +
+      '<h2 class="big">' + esc(sec.title) + '</h2>' +
+      '<p class="body">' + esc(sec.sub) + '</p>';
+    next.textContent = "Continue";
+    next.disabled = false;
+    tip.innerHTML = '<kbd>Enter</kbd> to continue';
+  }
+
+  else if (st.t === "q"){
+    const q = st.q, i = st.idx;
+    const keys = ["1","2","3","4","5"];
+    let html =
+      '<p class="qid">Question ' + String(i + 1).padStart(2, "0") + ' / ' + FLAT.length + '</p>' +
+      (q.s ? '<div class="sit"><span class="tag">Situation</span><p>' + esc(q.s) + '</p></div>' : '') +
+      '<h1 class="q">' + esc(q.q) + '</h1>' +
+      (q.hint ? '<p class="hint">' + esc(q.hint) + '</p>' : '<div class="spacer"></div>');
+
+    if (q.open){
+      html += '<textarea id="a" class="open" placeholder="' + esc(q.ph || "") + '">' +
+              esc(answers[i] || "") + '</textarea>';
+      card.innerHTML = html;
+      card.querySelector("#a").addEventListener("input", e => {
+        const v = e.target.value.trim();
+        if (v) answers[i] = v; else delete answers[i];
+        chrome();
+      });
+    } else {
+      html += '<div class="opts">';
+      q.o.forEach((opt, oi) => {
+        const sel = q.multi
+          ? (answers[i] || []).includes(opt)
+          : answers[i] === opt;
+        html += '<button class="opt' + (sel ? ' sel' : '') + '" data-o="' + oi + '">' +
+                '<span class="key">' + keys[oi] + '</span><span>' + esc(opt) + '</span></button>';
+      });
+      html += '</div>' +
+        '<div class="why"><label for="w">Why? (optional)</label>' +
+        '<textarea id="w" placeholder="A sentence on your reasoning is more useful to us than the answer itself.">' +
+        esc(notes[i] || "") + '</textarea></div>';
+      card.innerHTML = html;
+
+      card.querySelectorAll(".opt").forEach(b => {
+        b.addEventListener("click", () => pick(i, +b.dataset.o));
+      });
+      card.querySelector("#w").addEventListener("input", e => { notes[i] = e.target.value.trim(); });
+    }
+
+    next.textContent = at === steps.length - 2 ? "Review answers" : "Next";
+    next.disabled = false;
+    tip.innerHTML = q.open
+      ? 'Type as much or as little as you like'
+      : (q.multi
+        ? '<kbd>1</kbd>–<kbd>' + q.o.length + '</kbd> toggle · <kbd>Enter</kbd> next'
+        : '<kbd>1</kbd>–<kbd>' + q.o.length + '</kbd> choose · <kbd>Enter</kbd> next');
+  }
+
+  else { /* review */
+    const missing = FLAT.filter((_, i) => !answered(i)).length;
+    let html =
+      '<p class="lead">Almost done</p>' +
+      '<h2 class="big">Your answers</h2>' +
+      '<p class="body">' + (missing
+        ? missing + ' question' + (missing > 1 ? 's are' : ' is') + ' still blank. You can skip them, or go back and fill them in.'
+        : 'All ' + FLAT.length + ' answered. Change anything you want, then copy or download.') + '</p><div style="margin-top:22px">';
+    let k = 0;
+    SECTIONS.forEach(sec => {
+      sec.qs.forEach(q => {
+        const i = k++;
+        let a = answers[i];
+        a = Array.isArray(a) ? a.join("; ") : a;
+        html += '<div class="rev"><span class="rid">' + String(i + 1).padStart(2, "0") + '</span><div>' +
+          (q.s ? '<p class="rs">' + esc(q.s) + '</p>' : '') +
+          '<p class="rq">' + esc(q.q) + '</p>' +
+          '<p class="ra' + (a ? '' : ' none') + '">' + esc(a || "Not answered") + '</p>' +
+          (notes[i] ? '<p class="rw">' + esc(notes[i]) + '</p>' : '') +
+          '</div><button data-goto="' + i + '">Edit</button></div>';
+      });
+    });
+    html += '</div>';
+    card.innerHTML = html;
+    card.querySelectorAll("[data-goto]").forEach(b => {
+      b.addEventListener("click", () => {
+        at = steps.findIndex(s => s.t === "q" && s.idx === +b.dataset.goto);
+        render(); chrome();
+      });
+    });
+    next.textContent = "Copy answers";
+    next.disabled = false;
+    tip.innerHTML = '<kbd>D</kbd> download CSV';
+  }
+
+  chrome();
+  const openField = card.querySelector(".open");
+  if (openField) openField.focus({preventScroll:true});
+  else {
+    const first = card.querySelector("input,.opt,textarea");
+    if (first && steps[at].t !== "q") first.focus({preventScroll:true});
+  }
+}
+
+function pick(i, oi){
+  const q = FLAT[i], val = q.o[oi];
+  if (q.multi){
+    const cur = answers[i] || [];
+    answers[i] = cur.includes(val) ? cur.filter(v => v !== val) : cur.concat([val]);
+    card.querySelectorAll(".opt")[oi].classList.toggle("sel", answers[i].includes(val));
+    chrome();
+  } else {
+    answers[i] = val;
+    card.querySelectorAll(".opt").forEach((b, k) => b.classList.toggle("sel", k === oi));
+    chrome();
+    setTimeout(() => { if (steps[at].t === "q" && steps[at].idx === i) advance(); }, 260);
+  }
+}
+
+function advance(){
+  if (steps[at].t === "review"){ copyOut(); return; }
+  if (at < steps.length - 1){ at++; render(); }
+}
+
+back.addEventListener("click", () => { if (at > 0){ at--; render(); } });
+next.addEventListener("click", advance);
+
+document.addEventListener("keydown", e => {
+  const typing = /^(TEXTAREA|INPUT)$/.test(document.activeElement.tagName);
+  const st = steps[at];
+  if (e.key === "Enter" && !(typing && document.activeElement.tagName === "TEXTAREA")){
+    e.preventDefault(); advance(); return;
+  }
+  if (typing) return;
+  if (st.t === "q" && st.q.o && /^[1-5]$/.test(e.key)){
+    const oi = +e.key - 1;
+    if (oi < st.q.o.length){ e.preventDefault(); pick(st.idx, oi); }
+  }
+  if (e.key === "ArrowLeft" && at > 0){ at--; render(); }
+  if (st.t === "review" && (e.key === "d" || e.key === "D")) downloadCsv();
+});
+
+function asText(){
+  const lines = [
+    "Log360 Cloud — Unified Console analyst review",
+    "Name: " + (resp.name || "—") + "   Role: " + (resp.role || "—") + "   Organisation: " + (resp.org || "—"), ""
+  ];
+  let i = 0;
+  SECTIONS.forEach(sec => {
+    lines.push(sec.title.toUpperCase());
+    sec.qs.forEach(q => {
+      let a = answers[i];
+      a = Array.isArray(a) ? (a.join("; ") || "(no answer)") : (a || "(no answer)");
+      lines.push("Q" + String(i + 1).padStart(2, "0") + "  " + q.q);
+      lines.push("     " + a);
+      if (notes[i]) lines.push("     Why: " + notes[i]);
+      i++;
+    });
+    lines.push("");
+  });
+  return lines.join("\n");
+}
+
+function flash(msg){
+  note.textContent = msg;
+  setTimeout(() => { note.textContent = ""; }, 3200);
+}
+
+async function copyOut(){
+  const text = asText();
+  try { await navigator.clipboard.writeText(text); }
+  catch {
+    const ta = document.createElement("textarea");
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    document.execCommand("copy"); ta.remove();
+  }
+  flash("Copied — paste into your reply.");
+}
+
+function downloadCsv(){
+  const head = ["Name","Role","Organisation"], row = [resp.name, resp.role, resp.org];
+  FLAT.forEach((q, i) => {
+    const a = answers[i];
+    head.push("Q" + String(i + 1).padStart(2, "0"), "Q" + String(i + 1).padStart(2, "0") + " why");
+    row.push(Array.isArray(a) ? a.join("; ") : (a || ""), notes[i] || "");
+  });
+  const q = v => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+  const csv = head.map(q).join(",") + "\n" + row.map(q).join(",");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], {type:"text/csv;charset=utf-8"}));
+  a.download = "unified-console-review.csv";
+  a.click();
+  flash("CSV downloaded.");
+}
+
+render();
+</script>
+</body>
+</html>
